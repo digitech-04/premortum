@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.venv/
+.local/
+backup_incompatible_build/
+data/
+*.sqlite3*
+__pycache__/
+.pytest_cache/
+*.py[cod]
