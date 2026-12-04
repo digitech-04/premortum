@@ -47,7 +47,16 @@ Starlette and fastjsonschema replace FastAPI and Pydantic on this Termux build. 
 | `python -m premortem.jobs` | Run only the analysis worker |
 | `python -m uvicorn premortem.app:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers` | Run only the web process |
 
-The smoke test and automated test suite were deferred at the user's request. See [operations](docs/operations.md) for the deployment and manual verification steps. This source has not been verified as production-ready.
+## Verification
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m pytest -q
+# In a second shell while the development app and worker are running:
+python tests/live_smoke.py
+```
+
+The smoke script creates and removes disposable accounts. The suite covers engine repeatability, numeric validation, structured-provider retries, evidence links, PDF structure, expired job leases, test billing and the admin gate. The live smoke test covers the signed-in HTTP workflow, including tenant isolation and persisted progress. Browser rendering, paid providers and production deployment require separate verification. See [operations](docs/operations.md).
 
 ## Configuration
 
