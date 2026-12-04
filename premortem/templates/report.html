@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}{{ report.project.title }} · Resilience report{% endblock %}
+{% block body %}
+{% set owner = not sample and not shared %}
+<section class="section report">
+<p class="eyebrow">{% if sample %}SAMPLE REPORT{% elif shared %}SHARED REPORT{% else %}<a href="/projects/{{ item.project_id }}">PROJECT</a> / REPORT{% endif %}</p>
+<h1 class="page-title">{{ report.project.title }}</h1>
+{% if report.mock %}<p class="notice">Demonstration report · Deterministic analyst findings</p>{% endif %}
+{% if report.partial %}<p class="notice warning">Partial report · At least one analyst was unavailable. Check coverage and rerun when the provider is healthy.</p>{% endif %}
+<div class="metrics"><div><small>Recommendation</small><strong>{{ calc.recommendation }}</strong></div><div><small>Resilience</small><strong>{{ calc.score }} / 100</strong><span>Range {{ calc.range[0] }}–{{ calc.range[1] }}</span></div><div><small>Data completeness</small><strong>{{ calc.completeness }}%</strong><span>Analyst coverage {{ (calc.coverage*100)|round|int }}%</span></div></div>
+<p class="lead">{{ report.strategy.verdict }}</p><p class="notice">Scenario estimates depend on supplied inputs and modeling assumptions. Findings are not externally verified. The legal review is issue spotting, not legal advice.</p>
+<nav class="subnav" aria-label="Report sections"><a href="#risks">Risk matrix</a><a href="#cash">Runway</a><a href="#notes">Analyst notes</a><a href="#replay">Failure replay</a><a href="#plan">Action plan</a>{% if owner %}<a href="#scenarios">Scenario lab</a><a href="#sharing">Sharing</a><a href="/reports/{{ item.id }}/pdf">Download PDF</a>{% endif %}</nav>
+<section class="section" id="risks"><h2>What could break first?</h2>
+{% if report.risks %}<div class="scroll"><table><caption>Risk matrix by priority</caption><thead><tr><th>Risk</th><th>Likelihood / 5</th><th>Impact / 5</th><th>Priority</th></tr></thead><tbody>{% for risk in report.risks %}<tr><th><a href="#risk-{{ risk.id }}">{{ risk.title }}</a></th><td>{{ risk.likelihood }}</td><td>{{ risk.impact }}</td><td>{{ risk.priority }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>No risks were returned by the available specialists.</p>{% endif %}
+{% for risk in report.risks %}<details id="risk-{{ risk.id }}"><summary>{{ risk.title }} <small>{{ risk.category }} · {{ risk.time_horizon }}</small></summary><p>{{ risk.description }}</p>
+<p><b>Mitigation</b> {{ risk.mitigation }}</p><p><b>Validation</b> {{ risk.validation_test }}</p>
+<p><b>Evidence</b> {{ risk.evidence_type|replace('_',' ') }} · {% for id in risk.supporting_assumption_ids %}<a href="#e-{{ id }}">{{ evidence[id].label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% if risk.estimated_cost %}<p>Estimated action cost {{ risk.estimated_cost.currency }} {{ risk.estimated_cost.min }}–{{ risk.estimated_cost.max }}</p>{% endif %}
+{% if owner %}{% set review = reviews.get(risk.id,{}) %}<form method="post" action="/reports/{{ item.id }}/risk/{{ risk.id }}" class="stack">
+<input type="hidden" name="csrf" value="{{ csrf }}"><div class="form-grid"><label>Status<select name="status">{% for status in risk_states %}<option {% if review.get('status','Open')==status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
+<label>Deadline<input name="deadline" type="date" value="{{ review.get('deadline') or '' }}"></label></div>
+<label>Mitigation note or disagreement<textarea rows="2" name="note" maxlength="2000">{{ review.get('note','') }}</textarea></label><div class="actions"><button class="secondary">Save review</button><a href="/projects/{{ item.project_id }}#step-9">Update assumption</a></div></form>{% endif %}
+</details>{% endfor %}</section>
+<section id="cash" class="section"><h2>Cash under pressure</h2>
+{% if calc.financial_modeled %}<p>Base runway <b>{{ calc.baseline.runway }} months</b> · Simulated range <b>{{ calc.runway_range[0] }}–{{ calc.runway_range[1] }} months</b> · Horizon 18 months.</p>
+<p>Best / base / worst runway {{ calc.best.runway }} / {{ calc.baseline.runway }} / {{ calc.worst.runway }} months. First modeled operating break-even {{ ('month ' ~ calc.baseline.break_even) if calc.baseline.break_even else 'beyond the modeled period' }}.</p>
+<div class="scroll"><table><caption>Stress scenarios by cash runway</caption><thead><tr><th>Shock</th><th>Runway (months)</th><th>Change from base</th></tr></thead><tbody>{% for result in calc.sensitivity %}<tr><th>{{ result.variable }}</th><td><meter min="0" max="18" value="{{ calc.stress[result.variable].runway }}">{{ calc.stress[result.variable].runway }}</meter> {{ calc.stress[result.variable].runway }}</td><td>{{ '%+d'|format(result.runway_delta) }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>Add a budget and recurring expenses to evaluate runway in {{ report.project.currency }}.</p>{% endif %}</section>
+<section id="notes" class="section"><h2>Analyst notes</h2>
+{% for entry in report.findings %}<details><summary>{{ entry.agent }}</summary><p>{{ entry.summary }}</p>
+{% for title,values in [('Strengths',entry.strengths),('Gaps',entry.unknowns),('Questions',entry.questions)] %}{% if values %}<h3>{{ title }}</h3><ul>{% for value in values %}<li>{{ value }}</li>{% endfor %}</ul>{% endif %}{% endfor %}</details>{% endfor %}
+<h3>Where the analysts differ</h3>{% for title,values in [('Agreements',report.review.agreements),('Disagreements',report.review.disagreements),('Unsupported claims',report.review.unsupported),('Questions for the team',report.review.questions)] %}{% if values %}<h4>{{ title }}</h4><ul>{% for value in values %}<li>{{ value }}</li>{% endfor %}</ul>{% endif %}{% endfor %}
+{% if report.contradictions %}<h3>Input contradictions</h3><ul>{% for item in report.contradictions %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+<h3>Evidence register</h3><p>{{ 'Evidence values are hidden in shared reports.' if shared else 'Project inputs and unknowns are labeled separately.' }}</p><dl class="evidence">{% for entry in report.evidence %}<div id="e-{{ entry.id }}"><dt>{{ entry.label }} <small>{{ entry.type|replace('_',' ') }}</small></dt><dd>{% if shared or entry.type=='document_excerpt' %}{{ 'Missing' if entry.type=='unknown' else 'Source value withheld' }}{% else %}{{ entry.value if entry.value is not none else 'Missing' }}{% endif %}</dd></div>{% endfor %}</dl></section>
+<section id="replay" class="section"><p class="eyebrow">HYPOTHETICAL SCENARIO</p><h2>Six months after launch</h2><p>Imagine the project stalled. These are candidate events to challenge before committing resources.</p>
+<ol class="timeline">{% for event in report.timeline %}<li><small>{{ event.when }}</small><strong>{{ event.title }}</strong><p>{{ event.event }}</p><p>{% for id in event.assumptions %}<a href="#e-{{ id }}">{{ evidence[id].label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p></li>{% endfor %}</ol></section>
+<section id="plan" class="section"><h2>What to do next</h2><div class="split">
+<div><h3>Next seven days</h3><ol>{% for step in report.strategy.seven_days %}<li>{{ step }}</li>{% endfor %}</ol></div>
+<div><h3>Next thirty days</h3><ol>{% for step in report.strategy.thirty_days %}<li>{{ step }}</li>{% endfor %}</ol></div></div>
+<h3>Revised strategy</h3><p>{{ report.strategy.revised_strategy }}</p></section>
+{% if owner %}
+<section id="scenarios" class="section"><h2>Scenario laboratory</h2><p>Leave fields empty to retain the original values. The same seed and analyst findings isolate the financial changes.</p>
+<details {% if not comparison %}open{% endif %}><summary>Change variables</summary><form method="post" action="/reports/{{ item.id }}/scenario" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="form-grid">
+{% for key,label in financial_fields.items() %}<label>{{ label }}<input name="{{ key }}" type="number" min="0" step="any" {% if key in ('churn','conversion') %}max="1"{% endif %} placeholder="{{ calc.inputs[key] }}"></label>{% endfor %}</div><button>Compare scenario</button></form></details>
+{% if comparison %}{% set changed=comparison.result %}<h3>Baseline vs. modified</h3>
+<p>Score delta {{ '%+d'|format(changed.score-calc.score) }} points. Risk ratings stay fixed while projected cash exposure changes.</p>
+<div class="scroll"><table><caption>Scenario comparison</caption><thead><tr><th>Measure</th><th>Baseline</th><th>Modified</th></tr></thead><tbody>
+<tr><th>Resilience</th><td><meter min="0" max="100" value="{{ calc.score }}">{{ calc.score }}</meter> {{ calc.score }}</td><td><meter min="0" max="100" value="{{ changed.score }}">{{ changed.score }}</meter> {{ changed.score }}</td></tr>
+<tr><th>Recommendation</th><td>{{ calc.recommendation }}</td><td>{{ changed.recommendation }}</td></tr>
+<tr><th>Base runway</th><td>{{ calc.baseline.runway ~ ' months' if calc.financial_modeled else 'Unavailable' }}</td><td>{{ changed.baseline.runway ~ ' months' if changed.financial_modeled else 'Unavailable' }}</td></tr>
+<tr><th>Largest runway shock</th><td>{{ calc.sensitivity[0].variable if calc.financial_modeled else 'Unavailable' }}</td><td>{{ changed.sensitivity[0].variable if changed.financial_modeled else 'Unavailable' }}</td></tr>
+{% for key,value in comparison.changes.items() %}<tr><th>{{ financial_fields[key] }}</th><td>{{ calc.inputs[key] }}</td><td>{{ value }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% for scenario in scenarios %}<div class="row"><a href="?compare={{ scenario.id }}#scenarios">Scenario · {{ scenario.created_at|date }}</a><span>{{ scenario.result.score }}/100</span></div>{% endfor %}</section>
+<section id="sharing" class="section"><h2>Private sharing</h2><p>Anyone with the link can read the report narrative until expiry. Original input values are hidden, but the narrative may include sensitive details. Review before sharing.</p>
+<form method="post" action="/reports/{{ item.id }}/share" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="check"><input name="confirm" value="yes" type="checkbox" required> Allow link holders to read this report</label><button class="secondary">Create expiring link</button></form>
+{% for share in shares %}<div class="row"><span>Link expires {{ share.expires|date }}</span><form method="post" action="/reports/{{ item.id }}/share"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet" name="revoke" value="{{ share.id }}">Revoke</button></form></div>{% endfor %}</section>
+<section class="section"><h2>Report versions</h2>{% for version in history %}<div class="row"><a href="/reports/{{ version.id }}">{{ version.created_at|date }}{{ ' · current' if version.id==item.id else '' }}</a><span>{{ version.score }}/100</span></div>{% endfor %}</section>
+{% endif %}
+<section id="methodology" class="section"><h2>Method and limitations</h2><p>Cash flow uses {{ calc.iterations }} seeded trials over 18 months. The resilience score combines modeled runway, downside exposure, risk priority, and data completeness. The range reflects simulated spread, missing inputs and analyst coverage. It does not represent a probability of failure.</p><p>Engine {{ calc.version }} · Seed {{ calc.seed }} · <a href="/responsible-ai">Responsible AI</a></p>{% if owner %}<p><a href="/projects/{{ item.project_id }}">Edit project and rerun</a></p>{% endif %}</section>
+</section>{% endblock %}

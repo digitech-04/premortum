@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Billing · PreMortem AI{% endblock %}
+{% block body %}<section class="section"><p class="eyebrow">ACCOUNT</p><h1 class="page-title">Plans and billing</h1><p>Current plan <strong>{{ account.plan|capitalize }}</strong></p>
+{% if development %}<p class="notice warning">Development billing · No payment is collected.</p>{% else %}<p class="notice">Live payments are unavailable on this installation.</p>{% endif %}
+<div class="scroll"><table><thead><tr><th>Plan</th><th>Projects</th><th>30-day simulations</th><th>Documents per project</th>{% if development %}<th>Test plan change</th>{% endif %}</tr></thead><tbody>
+{% for name,limits in plans.items() %}<tr><th>{{ name|capitalize }}</th>{% for limit in limits %}<td>{{ limit }}</td>{% endfor %}
+{% if development %}<td>{% if account.plan==name %}Current{% else %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary" name="plan" value="{{ name }}">Switch to {{ name|capitalize }}</button></form>{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+{% if history %}<h2>Billing history</h2>{% for event in history %}<div class="row"><span>Test switch to {{ event.plan|capitalize }}</span><span>{{ event.created_at|date }}</span></div>{% endfor %}{% endif %}</section>{% endblock %}

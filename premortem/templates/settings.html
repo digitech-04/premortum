@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Settings · PreMortem AI{% endblock %}
+{% block body %}<section class="section narrow"><p class="eyebrow">ACCOUNT</p><h1 class="page-title">{{ 'Make it yours' if onboarding else 'Settings' }}</h1>
+<p>{{ account.email }} · {{ account.plan|capitalize }} plan</p>
+<form method="post" class="stack"><input name="csrf" type="hidden" value="{{ csrf }}">
+<label>Name<input name="name" autocomplete="name" maxlength="100" value="{{ account.name }}"></label>
+{% for key,label in fields.items() %}<label>{{ label }}<input name="{{ key }}" maxlength="200" value="{{ profile.get(key,'') }}" {% if key == 'currency' %}placeholder="INR"{% endif %}></label>{% endfor %}
+<div class="actions"><button>Save profile</button>{% if onboarding %}<a href="/workspace">Skip for now</a>{% endif %}</div></form>
+{% if not onboarding %}<section class="section"><h2>Account controls</h2><p><a href="/billing">Plans and billing</a> · <a href="/activity">Activity</a> · <a href="/settings/export">Export account data</a></p>
+<form method="post" action="/logout"><input name="csrf" type="hidden" value="{{ csrf }}"><input name="scope" type="hidden" value="all"><button class="secondary">Sign out everywhere</button></form>
+<details><summary>Delete account and project data</summary><form method="post" action="/settings/delete" class="stack">
+<input name="csrf" type="hidden" value="{{ csrf }}"><label>Type DELETE<input name="confirm" required></label><label>Current password<input type="password" name="password" autocomplete="current-password" required></label><button class="danger">Permanently delete account</button></form></details>
+</section>{% endif %}</section>{% endblock %}

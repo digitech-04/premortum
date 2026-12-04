@@ -1,0 +1,4 @@
+{% extends 'base.html' %}
+{% block title %}Private link · PreMortem AI{% endblock %}
+{% block body %}<section class="section narrow"><p class="eyebrow">REPORT SHARING</p><h1 class="page-title">Private link created</h1><p>Copy the URL now. It expires in {{ days }} days and can be revoked from your report.</p>
+<label>Share link<input type="url" readonly value="{{ link }}" id="share-link"></label><div class="actions"><button data-copy="share-link">Copy link</button><a href="/reports/{{ key }}#sharing">Return to report</a></div><p id="copy-status" role="status"></p></section>{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Admin · PreMortem AI{% endblock %}
+{% block body %}<section class="section"><p class="eyebrow">OPERATIONS</p><h1 class="page-title">System overview</h1>
+<div class="metrics">{% for key,value in counts.items() %}<div><small>{{ key|capitalize }}</small><strong>{{ value }}</strong></div>{% endfor %}</div>
+<h2>Provider usage</h2><p>Aggregates include attempts stored with completed or partial reports. Costs appear when rates are configured.</p>
+<div class="scroll"><table><thead><tr><th>Provider</th><th>Runs</th><th>Failures</th><th>Mean latency (ms)</th><th>Input tokens</th><th>Output tokens</th><th>Estimated USD</th></tr></thead><tbody>
+{% for item in usage %}<tr><th>{{ item.provider }}</th><td>{{ item.runs }}</td><td>{{ item.failures }}</td><td>{{ item.latency_ms }}</td><td>{{ item.input_tokens }}</td><td>{{ item.output_tokens }}</td><td>{{ item.cost if item.cost is not none else '—' }}</td></tr>{% else %}<tr><td colspan="7">No completed reports yet.</td></tr>{% endfor %}</tbody></table></div>
+<h2>Plan distribution</h2>{% for item in plans %}<p>{{ item.plan|capitalize }} · {{ item.total }}</p>{% endfor %}
+<h2>Failed jobs</h2>{% for job in failed %}<div class="row"><span>{{ job.id }} · {{ job.attempts }} attempts</span><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary" name="job" value="{{ job.id }}">Retry</button></form></div>{% else %}<p>No failed jobs.</p>{% endfor %}
+<h2>Audit log</h2>{% for item in audit %}<div class="row"><span>{{ item.action }} · {{ item.entity }}</span><span>{{ item.created_at|date }}</span></div>{% endfor %}
+<p><a href="/healthz">Health</a> · <a href="/readyz">Readiness</a></p></section>{% endblock %}

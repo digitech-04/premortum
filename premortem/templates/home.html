@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block body %}
+<section class="hero">
+<div><p class="eyebrow"><span class="signal"></span> PROJECT RISK WORKSPACE</p>
+<h1>Test the failure<br>before risking<br><em>the future.</em></h1>
+<p class="lead">Put your project in front of seven skeptical analysts and ten stress scenarios. Find the assumptions worth testing before you spend more.</p>
+<div class="actions"><a class="button" href="{{ '/workspace' if account else '/signup' }}">Run your first pre-mortem <span aria-hidden="true">↗</span></a><a class="text-link" href="/sample-report">Read a sample report →</a></div></div>
+<aside class="ledger" aria-label="Interactive sample risk">
+<div class="ledger-head"><span>FIELD NOTE 01</span><span>SAMPLE</span></div>
+<p class="eyebrow">CUSTOMER ANALYSIS</p><h2>Interest may look like demand.</h2>
+<p>Someone saying they’d use it tells you less than seeing how they solve the problem today.</p>
+<details><summary>What would test this?</summary><p>Interview five target users about their last attempt to solve the problem. Then measure whether they can complete the same task with your prototype.</p></details>
+<div class="ledger-head foot"><span>LIKELIHOOD 4 / 5</span><span>IMPACT 5 / 5</span></div>
+</aside></section>
+<section class="section split"><div><p class="eyebrow">METHOD</p><h2>A room of skeptics.</h2><p class="lead">Bring the plan you have. Start with the decisions you can still change.</p></div>
+<ol class="method"><li><b>Write down the plan.</b><p>Capture your audience, costs, skills and open questions.</p></li><li><b>Let the analysts challenge it.</b><p>Independent reviews surface competing explanations before the numbers are stress-tested.</p></li><li><b>Choose the next experiment.</b><p>Open an evidence-linked report and compare a revised cash-flow scenario.</p></li></ol></section>
+<section class="section split"><div><p class="eyebrow">WHAT YOU CAN BRING</p><h2>Early ideas welcome.</h2><p>Startup, college project, research proposal, SaaS, app, physical product, local business, social impact or internal initiative.</p></div><div><p class="eyebrow">THE LIMITS</p><h2>Estimates, with receipts.</h2><p>Scores and cash projections depend on your inputs and the stated model assumptions. Findings are not externally verified. The legal review provides issue spotting, not legal advice.</p><a href="/how-it-works">See the method →</a></div></section>
+<section class="section"><p class="eyebrow">PLAN ALLOWANCES</p><h2>Start with one project.</h2>
+<div class="scroll"><table><thead><tr><th>Plan</th><th>Active projects</th><th>Simulations per 30 days</th><th>Documents per project</th></tr></thead><tbody>
+{% for name, limits in plans.items() %}<tr><th>{{ name|capitalize }}</th>{% for limit in limits %}<td>{{ limit }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div><p><a href="/pricing">Plan and billing details →</a> · <a href="/faq">Common questions →</a></p></section>
+{% endblock %}

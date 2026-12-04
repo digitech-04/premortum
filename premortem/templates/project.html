@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ project.title }} · PreMortem AI{% endblock %}
+{% block body %}
+<section class="section"><p class="eyebrow"><a href="/workspace">WORKSPACE</a> / {{ project.state|upper }}</p>
+<div class="heading-row"><h1 class="page-title">{{ project.title }}</h1><span id="save-status" role="status" aria-live="polite">{{ 'Archived' if project.state=='archived' else 'Draft saved' }}</span></div>
+{% if message %}<p class="notice warning">{{ message }}</p>{% endif %}
+{% if project.state != 'archived' %}
+<div class="builder"><nav class="steps" aria-label="Project steps">{% for label,fields in steps %}<a href="#step-{{ loop.index }}" data-step-link="{{ loop.index }}">{{ loop.index }}. {{ label }}</a>{% endfor %}</nav>
+<div>
+<form id="builder" action="/projects/{{ project.id }}" method="post" data-autosave>
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ project.revision }}">
+{% for label, fields in steps %}
+<section id="step-{{ loop.index }}" data-step="{{ loop.index }}" class="builder-step">
+<p class="eyebrow">STEP {{ loop.index }} / {{ steps|length }}</p><h2>{{ label }}</h2>
+{% if loop.index == 1 %}<div class="form-grid"><label>Project name<input name="title" maxlength="120" required value="{{ project.data.title }}"></label>
+{% for key, name, choices in [('category','Category',categories),('stage','Stage',stages),('currency','Currency',currencies)] %}
+<label>{{ name }}<select name="{{ key }}">{% for option in choices %}<option {% if project.data[key]==option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>{% endfor %}</div>{% endif %}
+{% for key,name in fields.items() %}<label>{{ name }}{% if key in ('description','problem','solution','users') %} <small>Required to run</small>{% endif %}<textarea name="{{ key }}" data-detail maxlength="4000" rows="3" {% if key=='assumptions' %}placeholder="Example: Five local shops will agree to trial the service."{% endif %}>{{ project.data.details.get(key,'') }}</textarea></label>{% endfor %}
+{% if loop.index == 7 %}<p>Use monthly values and leave unknown inputs empty. Set a verified zero explicitly.</p><div class="form-grid">
+{% for key,name in financial_fields.items() %}<label>{{ name }}<input name="{{ key }}" data-finance type="number" step="any" min="0" {% if key in ('conversion','churn') %}max="1"{% endif %} value="{{ project.data.financials.get(key,'') }}"></label>{% endfor %}</div>{% endif %}
+{% if loop.index == 10 %}<p>Attach supporting files using the document panel below. Excerpts may be sent to the configured AI provider when you run analysis.</p><a href="#documents">Open documents ↓</a>{% endif %}
+{% if loop.index == 11 %}<p>Check your problem, proposed solution, target users and cash assumptions. Save your draft before running analysis.</p><a href="#run">Open simulation settings ↓</a>{% endif %}
+<div class="actions step-controls" hidden>{% if not loop.first %}<button type="button" class="secondary" data-go="{{ loop.index-1 }}">Back</button>{% endif %}{% if not loop.last %}<button type="button" data-go="{{ loop.index+1 }}">Continue →</button>{% endif %}</div>
+</section>{% endfor %}
+<div class="actions"><button>Save draft</button><a href="/workspace" data-save-exit>Save and exit</a></div>
+</form></div></div>
+<section class="section" id="documents"><h2>Supporting documents</h2><p>TXT, Markdown or CSV in UTF-8 · 96 KB per file.</p>
+<form method="post" action="/projects/{{ project.id }}/documents" enctype="multipart/form-data" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Document<input type="file" name="document" accept=".txt,.md,.csv" required></label><button class="secondary">Upload</button></form>
+{% for doc in documents %}<div class="row"><span>{{ doc.name }} · {{ doc.bytes }} bytes</span><form method="post" action="/projects/{{ project.id }}/documents/{{ doc.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">Remove</button></form></div>{% endfor %}</section>
+<section id="run" class="section"><h2>Run a pre-mortem</h2><p>The worker analyzes a snapshot of the saved project and documents. You can leave while it runs.</p>
+<form method="post" action="/projects/{{ project.id }}/start" data-before-run><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="request_key" value="{{ request_key }}">
+<details><summary>Simulation settings</summary><div class="form-grid"><label>Random seed<input name="seed" type="number" min="0" max="2147483647" value="42" required></label><label>Iterations<input name="iterations" type="number" min="100" max="10000" value="1000" required></label></div></details><button>Start simulation →</button></form></section>
+{% endif %}
+<section class="section"><h2>Analysis history</h2>
+{% for report in reports %}<div class="row"><a href="/reports/{{ report.id }}">Report · {{ report.created_at|date }}</a><span>{{ report.score }}/100 resilience</span></div>{% endfor %}
+{% for job in jobs if job.status!='completed' %}<div class="row"><a href="/runs/{{ job.id }}">Simulation · {{ job.created_at|date }}</a><span>{{ job.status|capitalize }}</span></div>{% endfor %}
+{% if not reports and not jobs %}<p>No analyses yet.</p>{% endif %}</section>
+<section class="section"><h2>Manage project</h2><form method="post" action="/projects/{{ project.id }}/actions" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary" name="action" value="{{ 'restore' if project.state=='archived' else 'archive' }}">{{ 'Restore' if project.state=='archived' else 'Archive' }}</button><button class="secondary" name="action" value="duplicate">Duplicate</button></form>
+<details><summary>Delete this project</summary><form method="post" action="/projects/{{ project.id }}/actions" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Type DELETE<input name="confirm" required></label><button class="danger" name="action" value="delete">Delete permanently</button></form></details></section>
+</section>{% endblock %}

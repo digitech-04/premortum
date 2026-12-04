@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PreMortem AI{% endblock %}</title>
+<meta name="description" content="Stress-test your project, examine weak assumptions, and see what to validate before spending more.">
+<meta property="og:title" content="PreMortem AI">
+<meta property="og:description" content="Test the failure before risking the future.">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+<header class="top"><div class="width frame">
+<a href="/" class="brand"><span aria-hidden="true">✳</span> PREMORTEM<span class="accent"> AI</span></a>
+<nav aria-label="Main navigation">
+{% if account %}<a href="/workspace">Workspace</a><a href="/settings">Settings</a>{% if account.role == 'admin' %}<a href="/admin">Admin</a>{% endif %}
+<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">Sign out</button></form>
+{% else %}<a href="/sample-report">Sample report</a><a href="/login">Sign in</a><a class="button small" href="/signup">Create account</a>{% endif %}
+</nav></div></header>
+{% if mock %}<div class="environment">Development analyst mode · deterministic findings</div>{% endif %}
+<main id="main" class="width" tabindex="-1">{% block body %}{% endblock %}</main>
+<footer class="width footer"><span class="wordmark">PREMORTEM AI</span><nav aria-label="Footer"><a href="/about">About</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/contact">Contact</a><a href="/responsible-ai">Responsible AI</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a></nav></footer>
+</body></html>
